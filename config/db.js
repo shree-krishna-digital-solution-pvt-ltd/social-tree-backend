@@ -4,10 +4,21 @@ import { readFileSync } from 'node:fs';
 
 dotenv.config();
 
-if (!process.env.DB_CA_CERT_PATH) {
-  console.error("DB_CA_CERT_PATH not set");
+const isProduction = process.env.NODE_ENV === 'production';
+
+if (isProduction && !process.env.DB_CA_CERT_PATH) {
+  console.error('DB_CA_CERT_PATH not set');
   process.exit(1);
 }
+
+const dialectOptions = process.env.DB_CA_CERT_PATH
+  ? {
+      ssl: {
+        ca: readFileSync(process.env.DB_CA_CERT_PATH, 'utf8'),
+        rejectUnauthorized: true,
+      },
+    }
+  : {};
 
 const sequelize = new Sequelize(
   process.env.DB_NAME,
@@ -17,11 +28,7 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST,
     dialect: 'mysql',
     logging: false,
-  },
-  dialectOptions: {
-    ssl: {
-      ca: readFileSync(process.env.DB_CA_CERT_PATH, 'utf8')
-    }
+    dialectOptions,
   }
 );
 
